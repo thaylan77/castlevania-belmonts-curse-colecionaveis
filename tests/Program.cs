@@ -61,10 +61,10 @@ Check(MarkerRules.CollectionSaveId(first, null) == first.SaveId, "A missing alia
 
 var unsupported = catalog.Markers.First(m => m.State == "unknown");
 var lore = catalog.Markers.First(m => m.State == "observed");
-Check(MarkerLabels.Completion(unsupported, CollectionState.Unknown) == "Completion not tracked", "Unsupported tracking needs an explicit label.");
-Check(MarkerLabels.Completion(lore, CollectionState.Unknown) == "Read to mark as found", "Lore needs a read-history label.");
-Check(MarkerLabels.Completion(first, CollectionState.Unknown) == "Completion unknown", "Unreadable supported state must stay distinct.");
-Check(MarkerLabels.Completion(lore, CollectionState.Collected) == "Collected / found", "Observed lore must show as found.");
+Check(MarkerLabels.Completion(unsupported, CollectionState.Unknown) == "Conclusão não rastreada", "Unsupported tracking needs an explicit label.");
+Check(MarkerLabels.Completion(lore, CollectionState.Unknown) == "Leia para marcar como encontrado", "Lore needs a read-history label.");
+Check(MarkerLabels.Completion(first, CollectionState.Unknown) == "Conclusão não confirmada", "Unreadable supported state must stay distinct.");
+Check(MarkerLabels.Completion(lore, CollectionState.Collected) == "Já coletado", "Observed lore must show as found.");
 foreach (var json in new[] { "{}", "corrupt", "{\"activated\":null}", "{\"activated\":\"true\"}" })
 {
     var state = MarkerRules.ReadCollectionState(json);
@@ -118,4 +118,5 @@ foreach (var fight in scripted)
     Check(MarkerRules.PermanentState(null, Step(fight.FinalStep), "state", fight.FinalStep) == CollectionState.Collected, fight.Id);
     Check(MarkerRules.PermanentState(null, Step(fight.FinalStep - 1), "state", fight.FinalStep) == CollectionState.Uncollected, fight.Id);
 }
+ContagemTests.Run(catalog, Check);
 Console.WriteLine($"Passed {checks} checks; {walls.Length} native walls use individual save IDs.");

@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <AssemblyName>MapAssist</AssemblyName>
-    <Version>0.1.10</Version>
+    <AssemblyName>Colecionaveis</AssemblyName>
+    <Version>1.0.0</Version>
     <Nullable>enable</Nullable>
+    <DebugType>none</DebugType>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
@@ -30,7 +31,6 @@
   </Target>
   <Target Name="CheckGamePath" BeforeTargets="ResolveReferences">
     <Error Condition="!Exists('$(GamePath)/BepInEx/interop/Assembly-CSharp.dll')"
-           Text="Set GamePath to the game directory after running BepInEx once." />
+           Text="Defina GamePath com a pasta do jogo, depois de abrir o jogo uma vez com o BepInEx." />
   </Target>
-  <Import Project="packaging/Standalone.targets" />
 </Project>

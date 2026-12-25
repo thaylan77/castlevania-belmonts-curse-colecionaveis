@@ -18,7 +18,8 @@ internal static class SaveState
     private static string world = "";
     private static bool snapshotReady;
     internal static int Revision;
-    private static string ObservationPath => Path.Combine(Paths.ConfigPath, "MapAssist", $"{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(saveId ?? "")))}.json");
+    internal static bool HasSave => !string.IsNullOrEmpty(saveId);
+    private static string ObservationPath => Path.Combine(Paths.ConfigPath, "Colecionaveis", $"{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(saveId ?? "")))}.json");
 
     internal static void Reset()
     {
@@ -137,7 +138,8 @@ internal static class SaveState
         {
             if (live.TryGetValue(marker.Room + ":secret:" + marker.SecretIndex, out var revealed) && revealed) return CollectionState.Collected;
             var explorer = MainCharacterSingleton.GetComponent<ExplorerComponent>();
-            return explorer && explorer.DiscoveredSecretZone(marker.Room, marker.SecretIndex) ? CollectionState.Collected : CollectionState.Uncollected;
+            if (!explorer) return CollectionState.Unknown;
+            return explorer.DiscoveredSecretZone(marker.Room, marker.SecretIndex) ? CollectionState.Collected : CollectionState.Uncollected;
         }
         if (marker.ProgressKeys.Count > 0 && marker.ProgressKeys.All(keys.Contains)) return CollectionState.Collected;
         if (!string.IsNullOrEmpty(marker.ItemId) && items.Contains(marker.ItemId)) return CollectionState.Collected;

@@ -8,6 +8,8 @@
   <ItemGroup>
     <Compile Include="../src/MarkerData.cs" Link="MarkerData.cs" />
     <Compile Include="../src/MarkerLabels.cs" Link="MarkerLabels.cs" />
+    <Compile Include="../src/ProgressTotals.cs" Link="ProgressTotals.cs" />
+    <Compile Include="../src/Textos.cs" Link="Textos.cs" />
     <None Include="../data/markers.json" Link="markers.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

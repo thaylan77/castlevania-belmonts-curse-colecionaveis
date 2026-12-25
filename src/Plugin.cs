@@ -8,10 +8,11 @@ using UnityEngine;
 
 namespace MapAssist;
 
-[BepInPlugin(Id, "Map Secrets", BuildInfo.Version)]
+[BepInPlugin(Id, "Colecionáveis PT-BR", BuildInfo.Version)]
+[BepInIncompatibility("ollieatkinson.mapassist")]
 public sealed class Plugin : BasePlugin
 {
-    public const string Id = "ollieatkinson.mapassist";
+    public const string Id = "belmont.colecionaveis.ptbr";
     internal static ManualLogSource Logger = null!;
     internal static MarkerCatalog Catalog = null!;
     internal static ConfigEntry<bool> Enabled = null!;
@@ -33,20 +34,20 @@ public sealed class Plugin : BasePlugin
     {
         Logger = Log;
         Hotkeys.Bind(Config);
-        Enabled = Config.Bind("Markers", "Enabled", true, "Show Map Secrets markers. Shortcut is configurable in Hotkeys.");
+        Enabled = Config.Bind("Markers", "Enabled", true, "Mostrar os marcadores no mapa. O atalho fica em Hotkeys.");
         Categories.Bind(Config);
         Health = Categories.Settings[MarkerKind.Health];
         Mana = Categories.Settings[MarkerKind.Mana];
         Secrets = Categories.Settings[MarkerKind.Secret];
-        RoomBell = Config.Bind("Notifications", "FirstVisitBell", true, "Play a bell on the first visit to a room with remaining markers in enabled categories.");
-        BellVolume = Config.Bind("Notifications", "BellVolume", 0.25f, new ConfigDescription("Bell volume, independent of the game's FMOD mixer.", new AcceptableValueRange<float>(0f, 1f)));
-        Unverified = Config.Bind("Filters", "ShowUnverified", false, "Include reference locations that could not be matched confidently to native discovery data. Completion may be unknown.");
-        HideCollected = Config.Bind("Filters", "HideCollected", true, "Hide collected upgrades and already discovered secret areas.");
-        ShowUnexplored = Config.Bind("Filters", "ShowUnexplored", true, "Include destinations in rooms that have not been explored.");
-        PanelVisible = Config.Bind("Display", "ShowControls", true, "Show the small Map Secrets controls on the area map. Hotkeys work even when hidden.");
-        HoverLabels = Config.Bind("Display", "MarkerTooltips", true, "Highlight visible markers and show their name when hovered with the mouse or map cursor.");
-        PanelExpanded = Config.Bind("Display", "FiltersExpanded", false, "Expand the map filter controls. Shortcut is configurable in Hotkeys (default F4).");
-        IconSize = Config.Bind("Display", "IconSize", 40, new ConfigDescription("Marker size in pixels at 1080p.", new AcceptableValueRange<int>(12, 80)));
+        RoomBell = Config.Bind("Notifications", "FirstVisitBell", true, "Tocar um sino na primeira visita a uma sala com itens pendentes nas categorias ligadas.");
+        BellVolume = Config.Bind("Notifications", "BellVolume", 0.25f, new ConfigDescription("Volume do sino, independente do volume do jogo.", new AcceptableValueRange<float>(0f, 1f)));
+        Unverified = Config.Bind("Filters", "ShowUnverified", false, "Incluir locais aproximados, cuja conclusão pode não ser detectada.");
+        HideCollected = Config.Bind("Filters", "HideCollected", true, "Esconder o que já foi coletado ou descoberto.");
+        ShowUnexplored = Config.Bind("Filters", "ShowUnexplored", true, "Incluir salas ainda não exploradas.");
+        PanelVisible = Config.Bind("Display", "ShowControls", true, "Mostrar o painel no mapa. Os atalhos funcionam mesmo com ele escondido.");
+        HoverLabels = Config.Bind("Display", "MarkerTooltips", true, "Mostrar o nome do marcador ao passar o cursor.");
+        PanelExpanded = Config.Bind("Display", "FiltersExpanded", false, "Abrir o painel completo. O atalho fica em Hotkeys (padrão F4).");
+        IconSize = Config.Bind("Display", "IconSize", 40, new ConfigDescription("Tamanho dos ícones, em pixels a 1080p.", new AcceptableValueRange<int>(12, 80)));
         using var stream = typeof(Plugin).Assembly.GetManifestResourceStream("MapAssist.markers.json")
             ?? throw new InvalidDataException("Marker catalog is missing.");
         Catalog = MarkerCatalog.Load(stream);
@@ -60,7 +61,7 @@ public sealed class Plugin : BasePlugin
             TryEnable($"{patch.Name} hook", () => harmony.CreateClassProcessor(patch).Patch());
         TryEnable("map overlay", () => AddComponent<MapOverlay>());
         TryEnable("room tracking and first-visit bell", () => AddComponent<RoomObserver>());
-        Log.LogInfo($"Map Secrets {BuildInfo.Version} loaded: {Catalog.Markers.Count} mapped locations across {Catalog.Areas.Count} areas; menu shortcut: {Hotkeys.Label(Hotkeys.Menu)}.");
+        Log.LogInfo($"Colecionáveis PT-BR {BuildInfo.Version} loaded: {Catalog.Markers.Count} mapped locations across {Catalog.Areas.Count} areas; menu shortcut: {Hotkeys.Label(Hotkeys.Menu)}.");
     }
 
     private void LogBuildDiagnostics()

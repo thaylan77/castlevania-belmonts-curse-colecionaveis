@@ -1,0 +1,20 @@
+﻿Colecionáveis PT-BR 1.0.0 - Castlevania: Belmont's Curse (feito para a versão 1.1.5)
+
+USO
+  Abra o mapa (Tab). O painel mostra quantos itens faltam no jogo e na área.
+  F4 abre o painel completo. F6 liga e desliga os marcadores.
+  "?" indica itens que não puderam ser confirmados.
+
+INSTALAR
+  Precisa do BepInEx 6 (IL2CPP, build 788).
+  Feche o jogo e extraia este ZIP na pasta do jogo, ao lado do executável.
+  Não use junto com o Map Secrets.
+
+REMOVER
+  Apague BepInEx\plugins\Colecionaveis.dll.
+  Para remover também o BepInEx, apague da pasta do jogo: BepInEx, dotnet,
+  winhttp.dll, doorstop_config.ini e .doorstop_version.
+
+CRÉDITOS
+  Adaptado do Map Secrets 0.1.10, de Oliver Atkinson (licença MIT).
+  https://github.com/olbo/castlevania-belmonts-curse-map-secrets

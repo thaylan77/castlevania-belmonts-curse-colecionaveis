@@ -29,7 +29,9 @@ public sealed class MapOverlay : MonoBehaviour
     private bool presentationSuspended;
     private bool collectionUnavailable;
     private bool explorationUnavailable;
-    private readonly Dictionary<MarkerKind, int> counts = new();
+    private ProgressTotals? totals;
+    private int totalsRevision = -1;
+    private string? worldName;
 
     public MapOverlay(IntPtr pointer) : base(pointer) { }
     public void Awake() => Instance = this;
@@ -58,6 +60,8 @@ public sealed class MapOverlay : MonoBehaviour
         var world = ResourceManager.LoadAssetByRef<WorldData>(ResourceContext.UI_GAMEMENU, reference);
         if (!world) return;
         map = levelMap;
+        ItemNames.Reset();
+        totals = null; totalsRevision = -1; worldName = null;
         presentationSuspended = false;
         var mapManager = UIMapManager.Get();
         mapUi = owner ? owner : mapManager ? mapManager.levelManager : null;
@@ -78,7 +82,7 @@ public sealed class MapOverlay : MonoBehaviour
         try
         {
             var rooms = new Dictionary<string, WorldRoomData>(StringComparer.Ordinal);
-            foreach (var room in world.GetRooms()) rooms[room.id] = room;
+            foreach (var room in world.GetRooms()) { rooms[room.id] = room; worldName ??= room.worldName; }
             var template = levelMap.GetComponentInChildren<SpriteRenderer>(true);
             var layer = template ? template.gameObject.layer : levelMap.context.gameObject.layer;
             if (!markerMaterial)
@@ -105,6 +109,7 @@ public sealed class MapOverlay : MonoBehaviour
                 catch (Exception e) { Plugin.Logger.LogWarning($"Skipping unavailable marker {pickup.Id}: {e.Message}"); }
             }
             RefreshVisibility();
+            LogTotals();
             Plugin.Logger.LogInfo($"Map overlay: {markers.Count} markers loaded for {level.name}. No player markers added.");
         }
         catch (Exception e)
@@ -113,7 +118,6 @@ public sealed class MapOverlay : MonoBehaviour
             if (root) { root!.SetActive(false); Object.Destroy(root); }
             root = null;
             markers.Clear();
-            counts.Clear();
             Plugin.Logger.LogError($"Could not draw markers; map filters remain available: {e}");
         }
     }
@@ -157,7 +161,7 @@ public sealed class MapOverlay : MonoBehaviour
             root!.SetActive(false);
             Object.Destroy(root);
         }
-        menu?.Refresh(false, counts);
+        menu?.Refresh(false, totals, worldName);
         tooltip?.Hide();
         hovered = null;
         lastLogged = null;
@@ -166,7 +170,6 @@ public sealed class MapOverlay : MonoBehaviour
         root = null;
         map = null;
         mapUi = null;
-        counts.Clear();
     }
 
     public void Update()
@@ -184,7 +187,7 @@ public sealed class MapOverlay : MonoBehaviour
                 if (!presentationSuspended) Plugin.Logger.LogInfo("Map overlay paused while its map is inactive; keeping markers for reactivation.");
                 presentationSuspended = true;
                 if (root) root!.SetActive(false);
-                menu?.Refresh(false, counts);
+                menu?.Refresh(false, totals, worldName);
                 ClearHover();
                 return;
             }
@@ -207,7 +210,7 @@ public sealed class MapOverlay : MonoBehaviour
                 if (Hotkeys.Pressed(keyboard, Hotkeys.Secrets)) Plugin.Secrets.Value = !Plugin.Secrets.Value;
             }
             var popupVisible = ui && ui.confirmationPopup && ui.confirmationPopup.visible;
-            menu?.Refresh(Plugin.PanelVisible.Value && !popupVisible, counts);
+            menu?.Refresh(Plugin.PanelVisible.Value && !popupVisible, totals, worldName);
             var camera = current.mapCamera.mapCamera;
             var scale = camera.orthographicSize * 2f / Mathf.Max(camera.pixelHeight, 1)
                 * Plugin.IconSize.Value * Mathf.Clamp(Screen.height / 1080f, 0.75f, 2.5f);
@@ -259,7 +262,7 @@ public sealed class MapOverlay : MonoBehaviour
             catch (Exception e) { DisableExplorationFiltering(e); }
         }
         var currentZone = map!.context.GetCurrentNavigationZone();
-        counts.Clear();
+        RefreshTotals();
         foreach (var marker in markers)
         {
             if (!marker.Object) continue;
@@ -281,9 +284,31 @@ public sealed class MapOverlay : MonoBehaviour
                     Plugin.ShowUnexplored.Value, explored);
             marker.Object.SetActive(visible);
             marker.Collected = collected;
-            if (!visible) { marker.Highlight = 0; continue; }
-            counts[marker.Kind] = counts.GetValueOrDefault(marker.Kind) + 1;
+            if (!visible) marker.Highlight = 0;
         }
+    }
+
+    [HideFromIl2Cpp]
+    private void RefreshTotals()
+    {
+        if (collectionUnavailable || !SaveState.HasSave) { totals = null; totalsRevision = -1; return; }
+        if (totals != null && totalsRevision == SaveState.Revision) return;
+        try
+        {
+            totals = ProgressTotals.Compute(Plugin.Catalog.Markers, SaveState.GetCollected);
+            totalsRevision = SaveState.Revision;
+        }
+        catch (Exception e) { totals = null; DisableCollectionFiltering(e); }
+    }
+
+    [HideFromIl2Cpp]
+    private void LogTotals()
+    {
+        if (totals == null) { Plugin.Logger.LogInfo("Totais indisponíveis: nenhum save carregado."); return; }
+        Plugin.Logger.LogInfo($"Totais: jogo {totals.Collectibles}; exploração {totals.Exploration}; área aberta {worldName}.");
+        foreach (var area in Plugin.Catalog.Areas)
+            Plugin.Logger.LogInfo($"  {area}: itens {totals.CollectiblesIn(area)}; exploração {totals.ExplorationIn(area)}; passagens {totals.ByKind(area, MarkerKind.Secret)}");
+        Plugin.Logger.LogInfo("  Nomes: " + string.Join(" | ", Plugin.Catalog.Items.Keys.Take(4).Select(id => $"{id}={ItemNames.Get(id)}")));
     }
 
     [HideFromIl2Cpp]
@@ -341,9 +366,9 @@ public sealed class MapOverlay : MonoBehaviour
             lastLogged = best;
             Plugin.Logger.LogInfo($"Marker hover: {best.Pickup.Id}, tracking={best.Pickup.State}, completion={best.Collected}, hideCollected={Plugin.HideCollected.Value}");
         }
-        var title = MarkerLabels.Title(best.Pickup, Plugin.Catalog.Items);
-        var category = MarkerLabels.Category(best.Kind);
-        if (!best.Pickup.Verified) category += " - Approximate location";
+        var title = MarkerLabels.Title(best.Pickup, Plugin.Catalog.Items, ItemNames.Get);
+        var category = Textos.Singular(best.Kind);
+        if (!best.Pickup.Verified) category += " - " + Textos.LocalAproximado;
         var completion = MarkerLabels.Completion(best.Pickup, best.Collected);
         if (completion.Length > 0) category += " - " + completion;
         tooltip?.Show(title, category, anchor);
