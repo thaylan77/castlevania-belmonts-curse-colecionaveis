@@ -39,6 +39,16 @@ internal static class ContagemTests
         check(mixed.Collectibles == new Tally(0, 1, 1), "Leitura parcial fica não confirmada.");
         check(none.CollectiblesIn("inexistente") == default, "Área desconhecida é vazia.");
 
+        // Ao trocar de área, o inventário em memória pode perder armas que já estão no save.
+        var weapons = catalog.Markers.Where(m => m.Category == MarkerKind.Weapon).ToList();
+        var saved = weapons.Select(m => m.ItemId).Append("").ToArray();
+        var owned = new HashSet<string>();
+        check(MarkerRules.OwnedItems(owned, new string?[] { "WeaponFistTier4", null, "Nova" }, saved) == 24
+            && weapons.All(m => owned.Contains(m.ItemId)), "Arma gravada no save deve contar como pega.");
+        check(owned.Contains("Nova") && !owned.Contains(""), "Item novo ainda não salvo também conta; vazio não.");
+        check(MarkerRules.OwnedItems(owned, new string?[] { "A" }, null) == 0 && owned.SetEquals(new[] { "A" }),
+            "Cada leitura substitui a anterior.");
+
         foreach (var world in catalog.Markers.Select(m => m.World).Distinct())
             check(Textos.Area(world) != world, $"Área sem nome em português: {world}");
         foreach (var name in catalog.Markers.Where(m => m.State != "item" && m.Category is not (MarkerKind.Health or MarkerKind.Mana

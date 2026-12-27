@@ -80,6 +80,17 @@ internal static class MarkerRules
         _ => false
     };
 
+    // The live inventory can temporarily miss items after an area change, so the
+    // list written in the save also counts. Returns how many came only from it.
+    internal static int OwnedItems(HashSet<string> owned, IEnumerable<string?> live, IEnumerable<string?>? saved)
+    {
+        owned.Clear();
+        foreach (var id in live) if (!string.IsNullOrEmpty(id)) owned.Add(id);
+        var recovered = 0;
+        if (saved != null) foreach (var id in saved) if (!string.IsNullOrEmpty(id) && owned.Add(id)) recovered++;
+        return recovered;
+    }
+
     internal static string CollectionSaveId(PickupMarker marker, string? alias)
         => !string.IsNullOrEmpty(alias) && !IsSharedPrefabId(marker, alias) ? alias! : marker.SaveId;
 

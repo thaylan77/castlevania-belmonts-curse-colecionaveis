@@ -17,6 +17,7 @@ internal static class SaveState
     private static string? saveId;
     private static string world = "";
     private static bool snapshotReady;
+    private static (int Saved, int Unloaded, int Recovered) lastInventoryReport;
     internal static int Revision;
     internal static bool HasSave => !string.IsNullOrEmpty(saveId);
     private static string ObservationPath => Path.Combine(Paths.ConfigPath, "Colecionaveis", $"{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(saveId ?? "")))}.json");
@@ -64,10 +65,28 @@ internal static class SaveState
         var inventory = MainCharacterSingleton.GetComponent<InventoryComponent>();
         if (inventory && inventory.inventory != null)
         {
-            foreach (var item in inventory.inventory.GetAllItemsInInventory()) if (item) items.Add(item.itemID);
-            var weapon = inventory.inventory.GetEquippedWeapon(); if (weapon) items.Add(weapon.itemID);
-            var spell = inventory.inventory.GetEquippedSpell(); if (spell) items.Add(spell.itemID);
-            foreach (var charm in inventory.inventory.GetEquippedCharms()) if (charm) items.Add(charm.itemID);
+            var owned = new List<string?>();
+            var unloaded = 0;
+            // "is null" on purpose: Unity's own check also rejects items whose asset
+            // was unloaded, but their itemID is still readable and still owned.
+            void Add(ItemData? item)
+            {
+                if (item is null) return;
+                if (!item) unloaded++;
+                owned.Add(item.itemID);
+            }
+            foreach (var item in inventory.inventory.GetAllItemsInInventory()) Add(item);
+            Add(inventory.inventory.GetEquippedWeapon());
+            Add(inventory.inventory.GetEquippedSpell());
+            foreach (var charm in inventory.inventory.GetEquippedCharms()) Add(charm);
+            var saved = SaveLogic.Get()?.CurrentSave?.playerSave?.itemsInInventory;
+            var recovered = MarkerRules.OwnedItems(items, owned, saved);
+            var report = (saved?.Length ?? 0, unloaded, recovered);
+            if (report != lastInventoryReport)
+            {
+                lastInventoryReport = report;
+                Plugin.Logger.LogInfo($"Inventário: {items.Count} itens; {report.Item1} gravados no save; {unloaded} descarregados da memória; {recovered} recuperados do save.");
+            }
         }
         var progression = MainCharacterSingleton.GetComponent<ProgressionComponent>();
         if (progression) foreach (var key in progression.progressionKeys) if (key) keys.Add(key.guid);

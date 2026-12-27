@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img alt="Versão 1.0.0" src="https://img.shields.io/badge/vers%C3%A3o-1.0.0-c9a227"></a>
+  <a href="../../releases/latest"><img alt="Versão 1.0.1" src="https://img.shields.io/badge/vers%C3%A3o-1.0.1-c9a227"></a>
   <img alt="Jogo 1.1.5" src="https://img.shields.io/badge/jogo-1.1.5-8b1a1a">
   <img alt="BepInEx 6 IL2CPP" src="https://img.shields.io/badge/BepInEx-6%20IL2CPP-4b5563">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-Steam-0078d4">

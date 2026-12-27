@@ -1,4 +1,4 @@
-﻿Colecionáveis PT-BR 1.0.0 - Castlevania: Belmont's Curse (feito para a versão 1.1.5)
+﻿Colecionáveis PT-BR 1.0.1 - Castlevania: Belmont's Curse (feito para a versão 1.1.5)
 
 USO
   Abra o mapa (Tab). O painel mostra quantos itens faltam no jogo e na área.
